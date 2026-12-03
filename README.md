@@ -16,10 +16,7 @@ Dashboard interactivo desarrollado en Python y Streamlit para explorar la distri
 ## Cómo ejecutar la aplicación localmente (Windows)
 1. Descarga o clona este repositorio y abre la carpeta del proyecto (por ejemplo, `Tarea4_GlobalPowerPlant`), verificando que contenga los archivos `app.py`, `global_power_plant_database.csv` y `requirements.txt`.
 2. Abre una terminal (`cmd`) dentro de esa carpeta (haciendo clic en la barra de dirección del Explorador de archivos, escribiendo `cmd` y presionando **Enter**).
-3. Instala las librerías necesarias ejecutando:
-   ```cmd
-   python -m pip install -r requirements.txt
-4. Ejecuta el dashboard con el siguiente comando:
+3. Ejecuta el dashboard con el siguiente comando:
    ```cmd
    python -m streamlit run app.py
 
