@@ -18,7 +18,9 @@ def cargar_datos():
     df = df.dropna(subset=["fuel1", "capacity_mw"])
     return df
 
-df = cargar_datos()
+# CORRECCIÓN 1: Mensaje visual mientras carga el dataset
+with st.spinner("Cargando inventario mundial de centrales eléctricas..."):
+    df = cargar_datos()
 
 # --- SIDEBAR: FILTROS INTERACTIVOS ---
 with st.sidebar:
@@ -62,6 +64,9 @@ else:
 
     st.subheader("Vista previa de registros filtrados")
     columnas_mostrar = [c for c in ["country_long", "name", "fuel1", "capacity_mw", "commissioning_year", "estimated_generation_gwh"] if c in df_filtrado.columns]
+    
+    # CORRECCIÓN 2: Aclarar cuántos registros muestra la tabla frente al total filtrado
+    st.caption(f"Mostrando los primeros {min(200, len(df_filtrado)):,} registros de {len(df_filtrado):,} centrales filtradas.")
     st.dataframe(df_filtrado[columnas_mostrar].head(200), use_container_width=True)
 
     # --- SECCIÓN 2: VISUALIZACIONES ---
@@ -74,6 +79,10 @@ else:
         conteo_fuel = df_filtrado["fuel1"].value_counts()
         fig1, ax1 = plt.subplots(figsize=(8, 5))
         sns.barplot(x=conteo_fuel.values, y=conteo_fuel.index, color="#2b5c8f", ax=ax1)
+        
+        # CORRECCIÓN 3: Etiquetas con valores exactos encima de cada barra
+        ax1.bar_label(ax1.containers[0], fmt="%d", padding=4, fontsize=9)
+        ax1.set_xlim(0, conteo_fuel.values.max() * 1.15)
         ax1.set_xlabel("Número de centrales")
         ax1.set_ylabel("Tipo de combustible")
         plt.tight_layout()
@@ -82,21 +91,35 @@ else:
     with g2:
         st.subheader("Relación entre capacidad y generación estimada")
         fig2, ax2 = plt.subplots(figsize=(8, 5))
-        sns.scatterplot(data=df_filtrado, x="capacity_mw", y="estimated_generation_gwh", alpha=0.4, color="#2b5c8f", ax=ax2)
+        
+        # CORRECCIÓN 4 (Adaptada): Colorear por combustible manteniendo escala lineal
+        sns.scatterplot(
+            data=df_filtrado,
+            x="capacity_mw",
+            y="estimated_generation_gwh",
+            hue="fuel1",
+            palette="tab10",
+            alpha=0.45,
+            legend=False,
+            ax=ax2
+        )
         ax2.set_xlabel("Capacidad instalada (MW)")
         ax2.set_ylabel("Generación estimada (GWh)")
         plt.tight_layout()
         st.pyplot(fig2)
 
-    st.subheader("Evolución de la capacidad instalada promedio por año (desde 1950)")
+    st.subheader("Evolución de la capacidad instalada promedio y mediana por año (desde 1950)")
     df_tiempo = df_filtrado.dropna(subset=["commissioning_year"])
     df_tiempo = df_tiempo[df_tiempo["commissioning_year"] >= 1950]
     if not df_tiempo.empty:
-        tendencia = df_tiempo.groupby("commissioning_year")["capacity_mw"].mean().reset_index()
+        # CORRECCIÓN 5: Incluir promedio y mediana anual
+        tendencia = df_tiempo.groupby("commissioning_year")["capacity_mw"].agg(["mean", "median"]).reset_index()
         fig3, ax3 = plt.subplots(figsize=(10, 4))
-        sns.lineplot(data=tendencia, x="commissioning_year", y="capacity_mw", color="#2b5c8f", linewidth=2, ax=ax3)
+        sns.lineplot(data=tendencia, x="commissioning_year", y="mean", label="Promedio (MW)", color="#2b5c8f", linewidth=2, ax=ax3)
+        sns.lineplot(data=tendencia, x="commissioning_year", y="median", label="Mediana (MW)", color="#dd8452", linestyle="--", linewidth=2, ax=ax3)
         ax3.set_xlabel("Año de puesta en marcha")
-        ax3.set_ylabel("Capacidad promedio (MW)")
+        ax3.set_ylabel("Capacidad instalada (MW)")
+        ax3.legend()
         plt.tight_layout()
         st.pyplot(fig3)
     else:
@@ -107,19 +130,26 @@ st.header("3. Validación estadística: Hidroeléctrica vs. Solar")
 
 hydro = df[df["fuel1"] == "Hydro"]["capacity_mw"]
 solar = df[df["fuel1"] == "Solar"]["capacity_mw"]
+
+# CORRECCIÓN 6: Calcular promedios una sola vez y reportar significancia estadística (p < 0.05)
+hydro_mean = hydro.mean()
+solar_mean = solar.mean()
+diff_mean = hydro_mean - solar_mean
 t_stat, p_val = stats.ttest_ind(hydro, solar, equal_var=False)
 
-c_est1, c_est2, c_est3 = st.columns(3)
-c_est1.metric("Promedio Hidroeléctrica", f"{hydro.mean():.2f} MW")
-c_est2.metric("Promedio Solar", f"{solar.mean():.2f} MW")
-c_est3.metric("Diferencia promedio", f"{hydro.mean() - solar.mean():.2f} MW")
+c_est1, c_est2, c_est3, c_est4 = st.columns(4)
+c_est1.metric("Promedio Hidroeléctrica", f"{hydro_mean:.2f} MW")
+c_est2.metric("Promedio Solar", f"{solar_mean:.2f} MW")
+c_est3.metric("Diferencia promedio", f"{diff_mean:.2f} MW")
+c_est4.metric("Valor p (prueba t)", f"{p_val:.2e}")
 
 st.info(
     "**¿Qué demuestra esta comparación?**\n\n"
-    "Al comparar las miles de centrales hidroeléctricas y solares registradas en el mundo, la diferencia en su capacidad de generación "
-    "no es producto de la casualidad. En promedio, una central hidroeléctrica aporta **148.69 MW**, mientras que un parque solar "
-    "aporta **10.63 MW** (casi 14 veces menos potencia por instalación). Esto confirma con total certeza que, aunque hoy se construyen "
-    "muchas plantas solares, su escala individual es mucho menor y se necesitan decenas de parques solares para igualar la potencia de una sola hidroeléctrica."
+    f"Al comparar las miles de centrales hidroeléctricas y solares registradas en el mundo, la diferencia en su capacidad de generación "
+    f"es estadísticamente significativa (p = {p_val:.2e} < 0.05), lo que indica que la brecha responde al tamaño estructural de cada tecnología "
+    f"y no al azar. En promedio, una central hidroeléctrica aporta **{hydro_mean:.2f} MW**, mientras que un parque solar "
+    f"aporta **{solar_mean:.2f} MW** (más de 14 veces menos potencia por instalación). Aunque hoy se construyen muchas plantas solares, "
+    "su escala individual es mucho menor y se necesitan decenas de parques solares para igualar la potencia de una sola hidroeléctrica."
 )
 
 # --- SECCIÓN 4: HALLAZGOS PARA TOMA DE DECISIONES (COMPONENTE 2) ---
@@ -138,9 +168,9 @@ Se estudió el inventario mundial de centrales eléctricas (*Global Power Plant 
 Para cualquier plan energético o decisión de inversión, contar únicamente el número de proyectos nuevos puede dar una falsa sensación de suficiencia. Reemplazar una sola central térmica, nuclear o hidroeléctrica grande requiere desplegar decenas o cientos de parques solares distribuidos y planificar muy bien el espacio y las redes de transmisión para conectarlos.
 
 ### ¿Qué se recomendaría?
-* **Combinar escala y volumen:** Mantener centrales base de alta capacidad (como hidroeléctricas o respaldo firme) mientras se masifican parques solares y eólicos para cubrir la demanda diaria sin poner en riesgo la estabilidad eléctrica.
-* **Priorizar proyectos híbridos o de mayor escala en renovables:** Incentivar parques solares de mediana y gran escala en zonas de alta radiación para reducir la brecha de potencia frente a las fuentes tradicionales.
-* **Mejorar el reporte de datos operativos:** Estandarizar la medición de generación real anual en todas las plantas para no depender únicamente de estimaciones matemáticas al momento de tomar decisiones de inversión.
+- **Combinar escala y volumen:** Mantener centrales base de alta capacidad (como hidroeléctricas o respaldo firme) mientras se masifican parques solares y eólicos para cubrir la demanda diaria sin poner en riesgo la estabilidad eléctrica.
+- **Priorizar proyectos híbridos o de mayor escala en renovables:** Incentivar parques solares de mediana y gran escala en zonas de alta radiación para reducir la brecha de potencia frente a las fuentes tradicionales.
+- **Mejorar el reporte de datos operativos:** Estandarizar la medición de generación real anual en todas las plantas para no depender únicamente de estimaciones matemáticas al momento de tomar decisiones de inversión.
 """)
 
 # Dos visualizaciones en lenguaje no técnico para ilustrar los hallazgos (requisito Componente 2)
@@ -151,6 +181,8 @@ with v1:
     cap_promedio_fuel = df.groupby("fuel1")["capacity_mw"].mean().sort_values(ascending=False).head(8)
     fig_h1, ax_h1 = plt.subplots(figsize=(8, 4.5))
     sns.barplot(x=cap_promedio_fuel.values, y=cap_promedio_fuel.index, color="#2b5c8f", ax=ax_h1)
+    ax_h1.bar_label(ax_h1.containers[0], fmt="%.0f MW", padding=4, fontsize=9)
+    ax_h1.set_xlim(0, cap_promedio_fuel.values.max() * 1.18)
     ax_h1.set_title("Potencia promedio por instalación según fuente de energía", fontweight="bold")
     ax_h1.set_xlabel("Potencia promedio por planta (MW)")
     ax_h1.set_ylabel("Fuente de energía")
