@@ -3,7 +3,7 @@
 Dashboard interactivo desarrollado en Python y Streamlit para explorar la distribución tecnológica, capacidad instalada (MW), generación estimada (GWh) y evolución histórica de 28,661 centrales eléctricas alrededor del mundo.
 
 ## Enlace a la aplicación publicada
-* **Dashboard en vivo (Streamlit Community Cloud):** [Enlace pendiente de despliegue]
+* **Dashboard en vivo (Streamlit Community Cloud):** [https://centrales-electricas-juan.streamlit.app/]
 
 ## Hallazgos principales
 * **Tener muchas plantas no equivale a mayor potencia:** Aunque las instalaciones solares son muy numerosas en años recientes, tienen una escala individual pequeña (10.63 MW en promedio), mientras que tecnologías tradicionales como la nuclear (2,053 MW), el carbón (856 MW) y las grandes hidroeléctricas (148.69 MW) concentran la mayor parte de la potencia global.
