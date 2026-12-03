@@ -19,3 +19,7 @@ Dashboard interactivo desarrollado en Python y Streamlit para explorar la distri
 3. Instala las librerías necesarias ejecutando:
    ```cmd
    python -m pip install -r requirements.txt
+4. Ejecuta el dashboard con el siguiente comando:
+   ```cmd
+   python -m streamlit run app.py
+
