@@ -10,6 +10,9 @@ Dashboard interactivo desarrollado en Python y Streamlit para explorar la distri
 * **Diferencia estadísticamente comprobada:** La prueba t-Student entre centrales hidroeléctricas y parques solares ($t = 20.67$, $p = 2.89 \times 10^{-92}$) confirma que la brecha de capacidad responde a diferencias estructurales de escala y no al azar.
 * **Relación directa entre potencia y generación:** Existe una correlación positiva clara entre la capacidad instalada de cada central y su generación anual estimada.
 
+## Vista previa del dashboard
+![Vista previa del dashboard](Dashboard.png)
+
 ## Cómo ejecutar la aplicación localmente (Windows)
 1. Descarga o clona este repositorio y abre la carpeta del proyecto (por ejemplo, `Tarea4_GlobalPowerPlant`), verificando que contenga los archivos `app.py`, `global_power_plant_database.csv` y `requirements.txt`.
 2. Abre una terminal (`cmd`) dentro de esa carpeta (haciendo clic en la barra de dirección del Explorador de archivos, escribiendo `cmd` y presionando **Enter**).
