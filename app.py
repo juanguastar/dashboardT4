@@ -128,29 +128,30 @@ else:
 # --- SECCIÓN 3: VALIDACIÓN ESTADÍSTICA ---
 st.header("3. Validación estadística: Hidroeléctrica vs. Solar")
 
-hydro = df[df["fuel1"] == "Hydro"]["capacity_mw"]
-solar = df[df["fuel1"] == "Solar"]["capacity_mw"]
+hydro = df_filtrado[df_filtrado["fuel1"] == "Hydro"]["capacity_mw"]
+solar = df_filtrado[df_filtrado["fuel1"] == "Solar"]["capacity_mw"]
 
-# CORRECCIÓN 6: Calcular promedios una sola vez y reportar significancia estadística (p < 0.05)
-hydro_mean = hydro.mean()
-solar_mean = solar.mean()
-diff_mean = hydro_mean - solar_mean
-t_stat, p_val = stats.ttest_ind(hydro, solar, equal_var=False)
+if len(hydro) < 2 or len(solar) < 2:
+    st.warning("Selecciona tanto 'Hydro' como 'Solar' en los filtros (y un rango de capacidad amplio) para comparar ambos grupos.")
+else:
+    hydro_mean = hydro.mean()
+    solar_mean = solar.mean()
+    diff_mean = hydro_mean - solar_mean
+    t_stat, p_val = stats.ttest_ind(hydro, solar, equal_var=False)
 
-c_est1, c_est2, c_est3, c_est4 = st.columns(4)
-c_est1.metric("Promedio Hidroeléctrica", f"{hydro_mean:.2f} MW")
-c_est2.metric("Promedio Solar", f"{solar_mean:.2f} MW")
-c_est3.metric("Diferencia promedio", f"{diff_mean:.2f} MW")
-c_est4.metric("Valor p (prueba t)", f"{p_val:.2e}")
+    c_est1, c_est2, c_est3, c_est4 = st.columns(4)
+    c_est1.metric("Promedio Hidroeléctrica", f"{hydro_mean:.2f} MW")
+    c_est2.metric("Promedio Solar", f"{solar_mean:.2f} MW")
+    c_est3.metric("Diferencia promedio", f"{diff_mean:.2f} MW")
+    c_est4.metric("Valor p (prueba t)", f"{p_val:.2e}")
 
-st.info(
-    "**¿Qué demuestra esta comparación?**\n\n"
-    f"Al comparar las miles de centrales hidroeléctricas y solares registradas en el mundo, la diferencia en su capacidad de generación "
-    f"es estadísticamente significativa (p = {p_val:.2e} < 0.05), lo que indica que la brecha responde al tamaño estructural de cada tecnología "
-    f"y no al azar. En promedio, una central hidroeléctrica aporta **{hydro_mean:.2f} MW**, mientras que un parque solar "
-    f"aporta **{solar_mean:.2f} MW** (más de 14 veces menos potencia por instalación). Aunque hoy se construyen muchas plantas solares, "
-    "su escala individual es mucho menor y se necesitan decenas de parques solares para igualar la potencia de una sola hidroeléctrica."
-)
+    relacion = "estadísticamente significativa (p < 0.05)" if p_val < 0.05 else "no significativa estadísticamente (p >= 0.05)"
+    st.info(
+        "**¿Qué demuestra esta comparación?**\n\n"
+        f"Para el rango de filtros seleccionado, la diferencia en la capacidad promedio entre centrales hidroeléctricas "
+        f"(**{hydro_mean:.2f} MW**) y parques solares (**{solar_mean:.2f} MW**) es **{relacion}** (p = {p_val:.2e}). "
+        "Esto permite evaluar si la brecha de potencia entre ambas tecnologías se mantiene al analizar segmentos específicos de tamaño."
+    )
 
 # --- SECCIÓN 4: HALLAZGOS PARA TOMA DE DECISIONES (COMPONENTE 2) ---
 st.header("4. Hallazgos clave y recomendaciones ejecutivas")
